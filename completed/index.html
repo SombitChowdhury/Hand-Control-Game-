@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hand Game - Gesture-Controlled Cyber Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Exo+2:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --neon-blue: #00f3ff;
+        --neon-purple: #b967ff;
+        --neon-pink: #ff2a6d;
+        --dark-bg: #0a0a16;
+        --darker-bg: #050510;
+        --glow-blue: 0 0 10px #00f3ff, 0 0 20px #00f3ff, 0 0 30px #00f3ff;
+        --glow-purple: 0 0 10px #b967ff, 0 0 20px #b967ff;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: linear-gradient(135deg, var(--dark-bg) 0%, var(--darker-bg) 100%);
+        color: white;
+        font-family: 'Rajdhani', sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+        position: relative;
+      }
+
+      body::before {
+        content: '';
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: 
+          radial-gradient(circle at 20% 80%, rgba(0, 243, 255, 0.1) 0%, transparent 50%),
+          radial-gradient(circle at 80% 20%, rgba(185, 103, 255, 0.1) 0%, transparent 50%),
+          radial-gradient(circle at 40% 40%, rgba(255, 42, 109, 0.05) 0%, transparent 50%);
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem;
+        text-align: center;
+      }
+
+      h1 {
+        font-family: 'Orbitron', monospace;
+        font-size: 4rem;
+        font-weight: 900;
+        margin-bottom: 1rem;
+        background: linear-gradient(45deg, var(--neon-blue), var(--neon-purple));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        text-shadow: var(--glow-blue);
+        letter-spacing: 3px;
+        position: relative;
+        display: inline-block;
+      }
+
+      h1::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 10%;
+        width: 80%;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, var(--neon-blue), transparent);
+        box-shadow: var(--glow-blue);
+      }
+
+      .instructions {
+        font-family: 'Exo 2', sans-serif;
+        font-size: 1.3rem;
+        margin-bottom: 2rem;
+        color: #a0a0c0;
+        font-weight: 300;
+        letter-spacing: 1px;
+      }
+
+      .canvas-wrapper {
+        position: relative;
+        width: 640px;
+        height: 480px;
+        margin: 0 auto 2rem;
+        border: 2px solid transparent;
+        border-image: linear-gradient(45deg, var(--neon-blue), var(--neon-purple));
+        border-image-slice: 1;
+        box-shadow: 
+          var(--glow-blue),
+          inset 0 0 50px rgba(0, 243, 255, 0.1);
+        background: rgba(10, 10, 30, 0.8);
+        overflow: hidden;
+        border-radius: 15px;
+      }
+
+      #webcam {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+        filter: hue-rotate(180deg) contrast(1.2) saturate(1.1);
+        border-radius: 13px;
+      }
+
+      #gameCanvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 13px;
+      }
+
+      .overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(5, 5, 16, 0.95);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        border-radius: 13px;
+        backdrop-filter: blur(5px);
+      }
+
+      #overlayMessage {
+        font-family: 'Orbitron', monospace;
+        font-size: 2.5rem;
+        margin-bottom: 2rem;
+        background: linear-gradient(45deg, var(--neon-pink), var(--neon-purple));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        text-shadow: var(--glow-purple);
+      }
+
+      #startButton {
+        background: linear-gradient(45deg, var(--neon-blue), var(--neon-purple));
+        border: none;
+        padding: 15px 40px;
+        font-family: 'Exo 2', sans-serif;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: white;
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: var(--glow-blue);
+      }
+
+      #startButton:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 0 30px rgba(0, 243, 255, 0.6);
+        letter-spacing: 3px;
+      }
+
+      #startButton::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        transition: left 0.5s;
+      }
+
+      #startButton:hover::before {
+        left: 100%;
+      }
+
+      #scoreDisplay {
+        background: rgba(10, 10, 30, 0.8);
+        border: 1px solid var(--neon-blue);
+        border-radius: 10px;
+        padding: 1rem 2rem;
+        display: inline-block;
+        box-shadow: var(--glow-blue);
+      }
+
+      #scoreDisplay p {
+        font-family: 'Orbitron', monospace;
+        font-size: 1.5rem;
+        color: var(--neon-blue);
+        margin: 0;
+      }
+
+      #score {
+        font-weight: 700;
+        color: var(--neon-pink);
+        text-shadow: 0 0 10px var(--neon-pink);
+      }
+
+      .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--darker-bg);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+
+      .loading-content {
+        text-align: center;
+      }
+
+      .loader {
+        width: 60px;
+        height: 60px;
+        border: 3px solid transparent;
+        border-top: 3px solid var(--neon-blue);
+        border-right: 3px solid var(--neon-purple);
+        border-bottom: 3px solid var(--neon-pink);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 2rem;
+        box-shadow: var(--glow-blue);
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      .loading-content h2 {
+        font-family: 'Orbitron', monospace;
+        color: var(--neon-blue);
+        margin-bottom: 1rem;
+        font-size: 1.8rem;
+      }
+
+      #loadingStatus {
+        font-family: 'Exo 2', sans-serif;
+        color: #a0a0c0;
+        font-size: 1.1rem;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Cyber grid background effect */
+      .cyber-grid {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: 
+          linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+        background-size: 50px 50px;
+        pointer-events: none;
+        z-index: -1;
+        animation: gridMove 20s linear infinite;
+      }
+
+      @keyframes gridMove {
+        0% { transform: translate(0, 0); }
+        100% { transform: translate(50px, 50px); }
+      }
+
+      /* Floating particles */
+      .particles {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: -1;
+      }
+
+      .particle {
+        position: absolute;
+        width: 2px;
+        height: 2px;
+        background: var(--neon-blue);
+        border-radius: 50%;
+        box-shadow: var(--glow-blue);
+        animation: float 6s infinite linear;
+      }
+
+      @keyframes float {
+        0% {
+          transform: translateY(100vh) translateX(0);
+          opacity: 0;
+        }
+        10% {
+          opacity: 1;
+        }
+        90% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(-100px) translateX(100px);
+          opacity: 0;
+        }
+      }
+
+      /* Responsive design */
+      @media (max-width: 768px) {
+        .container {
+          padding: 1rem;
+        }
+        
+        h1 {
+          font-size: 2.5rem;
+        }
+        
+        .canvas-wrapper {
+          width: 100%;
+          height: 400px;
+          max-width: 100%;
+        }
+        
+        #overlayMessage {
+          font-size: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Background elements -->
+    <div class="cyber-grid"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+      <h1>Hand Game</h1>
+      <p class="instructions">Use hand gestures to control the balls in cyber space</p>
+
+      <!-- Canvas wrapper for video and game canvas -->
+      <div class="canvas-wrapper">
+        <!-- Video element for webcam (mirrored) -->
+        <video id="webcam" autoplay playsinline></video>
+
+        <!-- Game canvas (transparent, overlays video) -->
+        <canvas id="gameCanvas" width="640" height="480"></canvas>
+
+        <!-- Game state overlay -->
+        <div id="overlay" class="overlay">
+          <h2 id="overlayMessage">SYSTEM READY</h2>
+          <button id="startButton">Start</button>
+        </div>
+      </div>
+
+      <!-- Score display -->
+      <div id="scoreDisplay">
+        <p>TIME: <span id="score">0</span>s</p>
+      </div>
+    </div>
+
+    <!-- Loading overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="loading-content">
+        <div class="loader"></div>
+        <h2>LOADING NEURAL NETWORK</h2>
+        <p id="loadingStatus">Initializing TensorFlow.js...</p>
+      </div>
+    </div>
+
+    <!-- Load TensorFlow.js and MediaPipe Hands -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/hand-pose-detection"></script>
+
+    <!-- Load game modules -->
+    <script src="handTracking.js"></script>
+    <script src="game.js"></script>
+
+    <script>
+      // Create floating particles
+      document.addEventListener('DOMContentLoaded', function() {
+        const particlesContainer = document.getElementById('particles');
+        const particleCount = 50;
+        
+        for (let i = 0; i < particleCount; i++) {
+          const particle = document.createElement('div');
+          particle.className = 'particle';
+          particle.style.left = Math.random() * 100 + 'vw';
+          particle.style.animationDelay = Math.random() * 6 + 's';
+          particle.style.animationDuration = (3 + Math.random() * 4) + 's';
+          particlesContainer.appendChild(particle);
+        }
+      });
+    </script>
+  </body>
+</html>
